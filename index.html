@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142d4e"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>ONODA Inventory System</title>
+<style>
+:root{--navy:#142d4e;--blue:#2563eb;--bg:#f3f6fb;--line:#e3e9f2;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:#172033}
+header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 1100px)/2));}
+header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#cbd5e1}
+main{max-width:1100px;margin:22px auto;padding:0 16px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #13294b08}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:5px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;background:#e8eef8;color:#17365e;font-weight:650;cursor:pointer}
+button.active,.primary{background:var(--blue);color:white}button.danger{background:#fee2e2;color:#991b1b}
+section{display:none}section.active{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-size:13px;color:#475569;margin:10px 0 5px}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:10px;min-width:620px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:#64748b;font-size:12px;text-transform:uppercase}
+.tablewrap{overflow:auto}.tag{display:inline-block;padding:4px 8px;border-radius:99px;font-size:12px;background:#dcfce7;color:#166534}.tag.low{background:#fee2e2;color:#991b1b}
+.muted{color:var(--muted)}.notice{margin:12px 0;color:#166534;font-weight:600;min-height:20px}
+@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}main{margin:14px auto}.card,.panel{padding:13px}}
+</style></head>
+<body>
+<header><h1>📦 ONODA INVENTORY SYSTEM</h1><p>Simple Inventory Management • Local device storage</p></header>
+<main>
+<div class="stats">
+ <div class="card stat"><small>PRODUCTS</small><strong id="sProducts">0</strong></div>
+ <div class="card stat"><small>TOTAL UNITS</small><strong id="sUnits">0</strong></div>
+ <div class="card stat"><small>INVENTORY VALUE</small><strong id="sValue">₱0.00</strong></div>
+ <div class="card stat"><small>LOW STOCK</small><strong id="sLow">0</strong></div>
+</div>
+<nav>
+<button class="active" data-tab="dashboard">Dashboard</button><button data-tab="products">Products</button>
+<button data-tab="movement">Stock In / Out</button><button data-tab="low">Low Stock</button><button data-tab="history">History</button>
+</nav>
+<div class="notice" id="notice" role="status"></div>
+<section id="dashboard" class="active">
+ <div class="panel"><h2>Inventory Overview</h2><p class="muted">Quick view ng iyong products at stock levels.</p><div id="dashLow"></div></div>
+</section>
+<section id="products">
+ <div class="grid">
+  <div class="panel"><h2>Add Product</h2>
+   <form id="productForm">
+    <label>Product name</label><input id="pName" required placeholder="Hal. Notebook">
+    <label>SKU / Product code</label><input id="pSku" required placeholder="Hal. NOTE-001">
+    <label>Initial stock</label><input id="pQty" type="number" min="0" step="1" value="0" required>
+    <label>Unit price (₱)</label><input id="pPrice" type="number" min="0" step="0.01" value="0" required>
+    <label>Minimum stock alert</label><input id="pMin" type="number" min="0" step="1" value="5" required>
+    <div class="actions"><button class="primary">Save product</button></div>
+   </form>
+  </div>
+  <div class="panel"><h2>Product List</h2><input id="search" placeholder="Search name or SKU..."><div class="tablewrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Stock</th><th>Price</th><th>Action</th></tr></thead><tbody id="productRows"></tbody></table></div></div>
+ </div>
+</section>
+<section id="movement">
+ <div class="panel" style="max-width:560px"><h2>Record Stock Movement</h2>
+ <form id="moveForm">
+  <label>Transaction type</label><select id="mType"><option>Stock In</option><option>Stock Out</option></select>
+  <label>Product</label><select id="mProduct" required></select>
+  <label>Quantity</label><input id="mQty" type="number" min="1" step="1" value="1" required>
+  <label>Note (optional)</label><input id="mNote" placeholder="Hal. Supplier delivery / Sale">
+  <div class="actions"><button class="primary">Confirm transaction</button></div>
+ </form></div>
+</section>
+<section id="low"><div class="panel"><h2>Low Stock Alerts</h2><div class="tablewrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Current stock</th><th>Minimum</th></tr></thead><tbody id="lowRows"></tbody></table></div></div></section>
+<section id="history"><div class="panel"><h2>Inventory History</h2><div class="actions"><button id="exportBtn">Export history CSV</button><button id="exportProducts">Export products CSV</button></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Action</th><th>Product</th><th>Qty</th><th>Note</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+</main>
+<script>
+const seed=[
+{id:1,name:"Bond Paper A4",sku:"PAP-001",qty:50,price:180,minimum:10},
+{id:2,name:"Ballpen Blue",sku:"PEN-001",qty:120,price:12,minimum:20},
+{id:3,name:"Folder Long",sku:"FOL-001",qty:8,price:15,minimum:10},
+{id:4,name:"Printer Ink Black",sku:"INK-001",qty:5,price:350,minimum:5},
+{id:5,name:"Stapler",sku:"STA-001",qty:15,price:95,minimum:5}];
+let products=JSON.parse(localStorage.getItem('onoda_products')||'null')||seed;
+let history=JSON.parse(localStorage.getItem('onoda_history')||'null')||[];
+function save(){localStorage.setItem('onoda_products',JSON.stringify(products));localStorage.setItem('onoda_history',JSON.stringify(history));}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function money(n){return '₱'+Number(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function msg(s){document.getElementById('notice').textContent=s;setTimeout(()=>document.getElementById('notice').textContent='',3500)}
+function render(){
+ const low=products.filter(p=>p.qty<=p.minimum);
+ document.getElementById('sProducts').textContent=products.length;
+ document.getElementById('sUnits').textContent=products.reduce((a,p)=>a+p.qty,0);
+ document.getElementById('sValue').textContent=money(products.reduce((a,p)=>a+p.qty*p.price,0));
+ document.getElementById('sLow').textContent=low.length;
+ document.getElementById('dashLow').innerHTML=low.length?low.map(p=>`<p>⚠️ <b>${esc(p.name)}</b> — ${p.qty} left (minimum ${p.minimum})</p>`).join(''):'<p>✅ Walang low-stock products.</p>';
+ const q=document.getElementById('search').value.toLowerCase();
+ document.getElementById('productRows').innerHTML=products.filter(p=>(p.name+' '+p.sku).toLowerCase().includes(q)).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.sku)}</td><td><span class="tag ${p.qty<=p.minimum?'low':''}">${p.qty}</span></td><td>${money(p.price)}</td><td><button class="danger" onclick="removeProduct(${p.id})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5">Walang products.</td></tr>';
+ document.getElementById('mProduct').innerHTML=products.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.qty})</option>`).join('');
+ document.getElementById('lowRows').innerHTML=low.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.sku)}</td><td>${p.qty}</td><td>${p.minimum}</td></tr>`).join('')||'<tr><td colspan="4">No low-stock products.</td></tr>';
+ document.getElementById('historyRows').innerHTML=history.slice().reverse().map(h=>`<tr><td>${esc(h.date)}</td><td>${esc(h.action)}</td><td>${esc(h.name)}</td><td>${h.qty}</td><td>${esc(h.note||'')}</td></tr>`).join('')||'<tr><td colspan="5">Wala pang transactions.</td></tr>';
+}
+function removeProduct(id){const p=products.find(x=>x.id===id);if(!p||!confirm('Tanggalin ang '+p.name+'?'))return;products=products.filter(x=>x.id!==id);save();render();msg('Product removed.');}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));}));
+document.getElementById('productForm').addEventListener('submit',e=>{
+ e.preventDefault();const name=document.getElementById('pName').value.trim(),sku=document.getElementById('pSku').value.trim();
+ if(products.some(p=>p.sku.toLowerCase()===sku.toLowerCase()))return msg('May existing product na may ganitong SKU.');
+ const p={id:Date.now(),name,sku,qty:Number(document.getElementById('pQty').value),price:Number(document.getElementById('pPrice').value),minimum:Number(document.getElementById('pMin').value)};
+ products.push(p);if(p.qty)history.push({date:new Date().toLocaleString(),action:'Stock In',name,qty:p.qty,note:'Initial stock'});save();e.target.reset();document.getElementById('pQty').value=0;document.getElementById('pPrice').value=0;document.getElementById('pMin').value=5;render();msg('Product saved!');
+});
+document.getElementById('moveForm').addEventListener('submit',e=>{
+ e.preventDefault();const p=products.find(x=>x.id===Number(document.getElementById('mProduct').value)),qty=Number(document.getElementById('mQty').value),action=document.getElementById('mType').value;
+ if(!p)return msg('Magdagdag muna ng product.');if(!Number.isInteger(qty)||qty<1)return msg('Invalid quantity.');if(action==='Stock Out'&&qty>p.qty)return msg('Kulang ang stock. Hindi puwedeng negative.');
+ p.qty+=action==='Stock In'?qty:-qty;history.push({date:new Date().toLocaleString(),action,name:p.name,qty,note:document.getElementById('mNote').value});save();render();document.getElementById('mQty').value=1;document.getElementById('mNote').value='';msg('Transaction recorded!');
+});
+document.getElementById('search').addEventListener('input',render);
+function csv(name,rows){const content=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href);}
+document.getElementById('exportBtn').onclick=()=>csv('onoda-inventory-history.csv',[['Date','Action','Product','Quantity','Note'],...history.map(h=>[h.date,h.action,h.name,h.qty,h.note])]);
+document.getElementById('exportProducts').onclick=()=>csv('onoda-products.csv',[['Product','SKU','Stock','Unit Price','Minimum Stock'],...products.map(p=>[p.name,p.sku,p.qty,p.price,p.minimum])]);
+render();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
